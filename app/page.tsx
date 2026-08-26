@@ -141,7 +141,10 @@ export default function Home() {
   const [showNewPart, setShowNewPart] = useState(false);
   const [showHours, setShowHours] = useState(false);
   const [toast, setToast] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
+  useEffect(() => { setIsAuthenticated(localStorage.getItem('nexo-demo-auth') === 'active' || sessionStorage.getItem('nexo-demo-auth') === 'active'); setAuthReady(true); }, []);
   useEffect(() => { const saved = localStorage.getItem('nexo-erp-products'); if (saved) { try { setProducts(JSON.parse(saved)); } catch { /* conserva los datos de muestra */ } } }, []);
   useEffect(() => { localStorage.setItem('nexo-erp-products', JSON.stringify(products)); }, [products]);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(timer); }, [toast]);
@@ -178,6 +181,11 @@ export default function Home() {
   const handleAddHours = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const data = new FormData(event.currentTarget); const stepId = String(data.get('stepId')); const hours = Number(data.get('hours')); const step = activeProduct.workSteps.find((item) => item.id === stepId); if (step) updateStep(stepId, { actualHours: step.actualHours + hours }); setShowHours(false); setToast(`${hours} horas registradas correctamente.`); };
   const exportCsv = () => { const rows = [['Parte', 'Categoría', 'Proveedor', 'Cantidad por unidad', 'Extra %', 'Cantidad a comprar', 'Costo total', 'Entrega', 'Avance', 'Estado'], ...activeProduct.parts.map((part) => [part.name, part.category, part.provider, part.qtyPerUnit, part.overage, qtyToOrder(part, activeProduct.quantity), partCost(part, activeProduct.quantity), part.promisedDate, part.progress, part.status])]; const csv = rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\n'); const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })); link.download = `${activeProduct.code}-materiales.csv`; link.click(); URL.revokeObjectURL(link.href); setToast('Reporte CSV descargado.'); };
   const changeView = (next: View) => { setView(next); setPartFilter('Todos'); setSelectedPartId(null); };
+  const handleLogin = (remember: boolean) => { const storage = remember ? localStorage : sessionStorage; storage.setItem('nexo-demo-auth', 'active'); setIsAuthenticated(true); };
+  const handleLogout = () => { localStorage.removeItem('nexo-demo-auth'); sessionStorage.removeItem('nexo-demo-auth'); setIsAuthenticated(false); setView('resumen'); };
+
+  if (!authReady) return <div className="auth-loading"><span className="auth-logo">N</span><i /></div>;
+  if (!isAuthenticated) return <DemoLogin onSuccess={handleLogin} />;
 
   return <main className="app-shell">
     <aside className="sidebar">
@@ -187,7 +195,7 @@ export default function Home() {
       <div className="sidebar-card"><div className="tiny-label">CAPACIDAD DEL MES</div><div className="capacity"><strong>76%</strong><span>304 / 400 h</span></div><div className="bar"><span style={{ width: '76%' }} /></div></div>
     </aside>
     <section className="content">
-      <header className="topbar"><button className="mobile-brand" onClick={() => changeView('resumen')}><span>N</span>NEXO</button><label className="search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Buscar" placeholder="Buscar productos, partes o proveedores…" /></label><div className="product-switcher"><span>PROTOTIPO</span><select value={activeProduct.id} onChange={(event) => { setActiveProductId(event.target.value); setSelectedPartId(null); }} aria-label="Prototipo activo">{products.map((product) => <option value={product.id} key={product.id}>{product.code} · {product.name}</option>)}</select></div><div className="top-actions"><button className="icon-button" aria-label="Notificaciones"><i /></button><div className="avatar">SR</div><div className="user"><strong>Stiven R.</strong><span>Administrador</span></div></div></header>
+      <header className="topbar"><button className="mobile-brand" onClick={() => changeView('resumen')}><span>N</span>NEXO</button><label className="search"><span>⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Buscar" placeholder="Buscar productos, partes o proveedores…" /></label><div className="product-switcher"><span>PROTOTIPO</span><select value={activeProduct.id} onChange={(event) => { setActiveProductId(event.target.value); setSelectedPartId(null); }} aria-label="Prototipo activo">{products.map((product) => <option value={product.id} key={product.id}>{product.code} · {product.name}</option>)}</select></div><div className="top-actions"><button className="icon-button" aria-label="Notificaciones"><i /></button><div className="avatar">SR</div><div className="user"><strong>Stiven R.</strong><span>Administrador</span></div><button className="logout-button" onClick={handleLogout} aria-label="Cerrar sesión" title="Cerrar sesión">↪</button></div></header>
       <nav className="mobile-nav" aria-label="Navegación móvil">{navItems.slice(0, 4).map((item) => <button key={item.id} className={view === item.id ? 'active' : ''} onClick={() => changeView(item.id)}><span>{item.icon}</span>{item.label}</button>)}</nav>
       <div className="page"><div className="eyebrow">{viewCopy[view].eyebrow}</div><div className="title-row"><div><h1>{viewCopy[view].title}</h1><p>{viewCopy[view].subtitle}</p></div><div className="page-actions">
         {(view === 'trazabilidad' || view === 'compras') && <button className="secondary-button" onClick={exportCsv}>↓ Exportar</button>}
@@ -214,6 +222,40 @@ export default function Home() {
     {selectedPart && <PartDrawer part={selectedPart} product={activeProduct} onClose={() => setSelectedPartId(null)} onUpdate={(patch) => { updatePart(selectedPart.id, patch); setToast('Avance y estado actualizados.'); }} />}
     {showNewProduct && <NewProductModal onClose={() => setShowNewProduct(false)} onSubmit={handleAddProduct} />}{showNewPart && <NewPartModal product={activeProduct} onClose={() => setShowNewPart(false)} onSubmit={handleAddPart} />}{showHours && <HoursModal product={activeProduct} onClose={() => setShowHours(false)} onSubmit={handleAddHours} />}
     {toast && <div className="toast" role="status"><span>✓</span>{toast}</div>}
+  </main>;
+}
+
+function DemoLogin({ onSuccess }: { onSuccess: (remember: boolean) => void }) {
+  const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const user = String(data.get('user')).trim();
+    const password = String(data.get('password'));
+    if (user === 'admin' && password === 'Nexo2026!') { onSuccess(data.get('remember') === 'on'); return; }
+    setError('El usuario o la contraseña no son correctos.');
+  };
+  return <main className="login-page">
+    <section className="login-story">
+      <div className="login-brand"><span>N</span><strong>NEXO</strong><small>ERP</small></div>
+      <div className="story-copy"><span className="story-eyebrow">OPERACIONES CONECTADAS</span><h1>Del diseño a la entrega,<br /><em>todo bajo control.</em></h1><p>Gestiona prototipos, proveedores, manufactura y costos desde un único centro de operaciones.</p><div className="story-points"><span><i>01</i>Trazabilidad de cada componente</span><span><i>02</i>Costos y horas en tiempo real</span><span><i>03</i>Decisiones basadas en datos</span></div></div>
+      <div className="story-footer"><span>● Sistema operativo</span><small>Entorno de demostración · v1.0</small></div>
+      <div className="tech-grid" aria-hidden="true"><i /><i /><i /><i /></div>
+    </section>
+    <section className="login-access">
+      <div className="demo-badge"><i /> ENTORNO DE PRUEBA</div>
+      <form className="login-card" onSubmit={handleSubmit}>
+        <div className="login-heading"><span>ACCESO SEGURO</span><h2>Bienvenido de nuevo</h2><p>Ingresa tus credenciales para acceder al centro de control.</p></div>
+        <label><span>USUARIO</span><div className="login-field"><i>◎</i><input name="user" required autoComplete="username" placeholder="Ingresa tu usuario" onChange={() => setError('')} autoFocus /></div></label>
+        <label><span>CONTRASEÑA</span><div className="login-field"><i>◇</i><input name="password" required type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Ingresa tu contraseña" onChange={() => setError('')} /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>{showPassword ? 'Ocultar' : 'Ver'}</button></div></label>
+        {error && <div className="login-error" role="alert"><span>!</span>{error}</div>}
+        <label className="remember-row"><input name="remember" type="checkbox" /><span>Recordarme en este navegador</span><small>Acceso de prueba</small></label>
+        <button className="login-submit" type="submit">Ingresar a NEXO <span>→</span></button>
+        <p className="login-note"><i>i</i> Esta pantalla es una demostración y no debe usarse todavía para información confidencial.</p>
+      </form>
+      <footer className="access-footer">© 2026 NEXO ERP <span>·</span> Control de prototipos</footer>
+    </section>
   </main>;
 }
 
