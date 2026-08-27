@@ -21,7 +21,7 @@ type ERPState = { users: User[]; projects: Project[]; emails: EmailNotice[] };
 const roleLabels: Record<Role, string> = { superadmin: 'Superusuario', coordinator: 'Coordinador', member: 'Colaborador', viewer: 'Consulta' };
 const stageLabels: Record<StageKey, { label: string; short: string; description: string; number: string }> = {
   research: { label: 'Investigación', short: 'I+D', description: 'Definición, diseño, validaciones y documentación técnica.', number: '01' },
-  fabrication: { label: 'Fabricación', short: 'Producción', description: 'Construcción, ensamble, pruebas y liberación de la pieza.', number: '02' },
+  fabrication: { label: 'Fabricación de prototipado', short: 'Prototipado', description: 'Construcción, ensamble, recepción y verificación coordinada de la pieza.', number: '02' },
   shipping: { label: 'Envío', short: 'Logística', description: 'Despacho, número de guía, seguimiento y confirmación de llegada.', number: '03' },
 };
 
