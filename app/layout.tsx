@@ -16,17 +16,17 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   applicationName: 'NEXO ERP',
   title: 'NEXO ERP | Del diseño a la entrega',
-  description: 'Control integral de prototipos, partes, compras, manufactura, tiempos y costos.',
+  description: 'Control integral de proyectos, investigaciones, emisiones de ingeniería, fabricación y tiempos.',
   openGraph: {
     title: 'NEXO ERP | Del diseño a la entrega',
-    description: 'Controla prototipos, materiales, proveedores, tiempos y costos en un solo lugar.',
+    description: 'Controla proyectos, investigaciones, versiones de ingeniería, responsables y fabricación en un solo lugar.',
     type: 'website',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: 'NEXO ERP — Del diseño a la entrega, todo bajo control.' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'NEXO ERP | Del diseño a la entrega',
-    description: 'Controla prototipos, materiales, proveedores, tiempos y costos en un solo lugar.',
+    description: 'Controla proyectos, investigaciones, versiones de ingeniería, responsables y fabricación en un solo lugar.',
     images: ['/og.png'],
   },
 };
