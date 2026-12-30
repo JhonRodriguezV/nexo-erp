@@ -6,7 +6,7 @@ export const POST = ruta(async (req) => {
   const d = await cuerpo(req, 5000); const username = texto(d, 'usuario', 'el usuario', 40).toLocaleLowerCase('es'); const clave = String(d.clave ?? '');
   if (d.instalar) {
     validarClave(clave); const name = texto(d, 'nombre', 'tu nombre', 100); const id = `user-${crypto.randomUUID()}`;
-    transaccion(() => { if (hayUsuarios()) throw new Falla('NEXO ya está configurado. Ingresa con tu usuario.'); guardarUsuario({ id, name, username, email: '', area: 'Dirección', role: 'superadmin' }, clave); });
+    transaccion(() => { if (hayUsuarios()) throw new Falla('NEXO ya está configurado. Ingresa con tu usuario.'); guardarUsuario({ id, name, username, email: '', area: 'Dirección', cargo: '', role: 'superadmin' }, clave); });
     await abrirSesion(req, id, true); return { ok: true };
   }
   revisarIntentos(username);

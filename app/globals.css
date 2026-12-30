@@ -31,3 +31,6 @@
 .login-story .eyebrow,.roadmap-principle>span{color:#ff8a4c!important}
 /* Títulos con más peso y textos que ya no se cortan. */
 .erp-shell h1,.login-page h1{font-weight:760}.erp-shell h2,.erp-shell h3,.login-card h2{font-weight:700}.toast>span{flex:0 0 auto}.sidebar{overflow-y:auto}.user-row button{white-space:nowrap}
+
+/* Perfil Gerente / Director. */
+.role-manager{background:#e2f1f0;color:#0f5f5a}.role-border-manager{border-top-color:#0f766e}.permission-grid{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}.role-badge{white-space:nowrap}

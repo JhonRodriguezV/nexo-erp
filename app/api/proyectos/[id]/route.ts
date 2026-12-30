@@ -1,5 +1,6 @@
 import { firmar, motivoRechazo } from '@/lib/permisos';
-import { ahora, cuerpo, db, exigirSesion, Falla, ruta, transaccion } from '@/lib/servidor';
+import { ponePautas } from '@/lib/roles';
+import { ahora, cuerpo, db, exigirSesion, Falla, ruta, transaccion, usuarios } from '@/lib/servidor';
 
 export const dynamic = 'force-dynamic';
 type Contexto = { params: Promise<{ id: string }> };
@@ -17,7 +18,7 @@ export const PUT = ruta<Contexto>(async (req, { params }) => {
     if (fila?.eliminado) throw new Falla('Este proyecto fue eliminado.', 410);
     if ((fila?.revision ?? 0) !== d.revision) throw new Falla('Otra persona guardó cambios en este proyecto. Se cargó la versión más reciente; repite tu último cambio.', 409);
     const antes = fila ? { producto: JSON.parse(fila.producto), flujo: JSON.parse(fila.flujo) } : null;
-    const motivo = motivoRechazo(u, antes, producto, flujo); if (motivo) throw new Falla(motivo, 403);
+    const motivo = motivoRechazo(u, antes, producto, flujo, (g) => usuarios().some((x) => x.id === g && x.active && ponePautas(x.role))); if (motivo) throw new Falla(motivo, 403);
     if (!antes) {
       // El código nunca se repite, aunque se haya eliminado el proyecto que lo tenía.
       const usados = (db().prepare('SELECT producto FROM proyectos').all() as { producto: string }[]).map((f) => Number(String(JSON.parse(f.producto).code).replace(/\D/g, '')) || 0);

@@ -1,12 +1,13 @@
 'use client';
 // Mantiene los proyectos de la pantalla iguales a los del servidor: guarda cada cambio,
 // trae lo que hicieron los demás y evita que dos personas se pisen el trabajo.
+import type { Rol } from './roles';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type ConId = { id: string; code: string; requirementChanges?: { id: string }[] };
 type ConHistorial = { history: { id: string }[] };
 type Fila<P, F> = { producto: P; flujo: F; revision: number };
-export type Persona = { id: string; name: string; username: string; email: string; area: string; role: 'superadmin' | 'coordinator' | 'member' | 'viewer'; active: boolean };
+export type Persona = { id: string; name: string; username: string; email: string; area: string; cargo: string; role: Rol; active: boolean };
 
 export class ErrorServidor extends Error { estado: number; constructor(m: string, estado: number) { super(m); this.estado = estado; } }
 export async function pedir<T = unknown>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {

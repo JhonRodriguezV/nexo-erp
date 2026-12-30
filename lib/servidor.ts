@@ -4,10 +4,9 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { cookies } from 'next/headers';
+import type { Rol } from './roles';
 
-export type Rol = 'superadmin' | 'coordinator' | 'member' | 'viewer';
-export type Usuario = { id: string; name: string; username: string; email: string; area: string; role: Rol; active: boolean };
-export const ROLES: Rol[] = ['superadmin', 'coordinator', 'member', 'viewer'];
+export type Usuario = { id: string; name: string; username: string; email: string; area: string; cargo: string; role: Rol; active: boolean };
 
 /** Error con un mensaje que la persona puede entender. */
 export class Falla extends Error {
@@ -37,10 +36,17 @@ export function db(): DatabaseSync {
     CREATE TRIGGER IF NOT EXISTS versiones_sin_editar BEFORE UPDATE ON versiones BEGIN SELECT RAISE(ABORT, 'El registro de versiones no se edita'); END;
     CREATE TRIGGER IF NOT EXISTS versiones_sin_borrar BEFORE DELETE ON versiones BEGIN SELECT RAISE(ABORT, 'El registro de versiones no se borra'); END;
   `);
+  // Bases creadas antes de existir el cargo.
+  if (!base.prepare('PRAGMA table_info(usuarios)').all().some((c) => c.name === 'cargo')) base.exec("ALTER TABLE usuarios ADD COLUMN cargo TEXT NOT NULL DEFAULT ''");
   global_.nexoDb = base;
-  if (ES_DEMO && CLAVE_DEMO && !hayUsuarios()) {
-    const perfiles: [string, string, string, Rol, string][] = [['u-admin', 'Stiven Rodríguez', 'admin', 'superadmin', 'Dirección'], ['u-laura', 'Laura Méndez', 'laura', 'coordinator', 'I+D'], ['u-diego', 'Diego Ruiz', 'diego', 'member', 'Producción'], ['u-ana', 'Ana Torres', 'ana', 'viewer', 'Administración']];
-    for (const [id, name, username, role, area] of perfiles) guardarUsuario({ id, name, username, role, area, email: `${username}@nexo.local` }, CLAVE_DEMO);
+  if (ES_DEMO && CLAVE_DEMO) {
+    const vacia = !hayUsuarios();
+    const perfiles: [string, string, string, Rol, string][] = [['u-admin', 'Stiven Rodríguez', 'admin', 'superadmin', 'Dirección'], ['u-gerente', 'Patricia Gómez', 'gerente', 'manager', 'Gerencia'], ['u-laura', 'Laura Méndez', 'laura', 'coordinator', 'I+D'], ['u-diego', 'Diego Ruiz', 'diego', 'member', 'Producción'], ['u-ana', 'Ana Torres', 'ana', 'viewer', 'Administración']];
+    for (const [id, name, username, role, area] of perfiles) {
+      // En una base de prueba que ya existía solo se agrega el gerente, que es nuevo.
+      const agregar = vacia || (id === 'u-gerente' && !!base.prepare("SELECT 1 FROM usuarios WHERE id='u-laura'").get() && !base.prepare('SELECT 1 FROM usuarios WHERE id=? OR username=?').get(id, username));
+      if (agregar) guardarUsuario({ id, name, username, role, area, cargo: role === 'manager' ? 'Gerente general' : '', email: `${username}@nexo.local` }, CLAVE_DEMO);
+    }
   }
   return base;
 }
@@ -70,7 +76,7 @@ export async function abrirSesion(req: Request, usuarioId: string, recordar: boo
 }
 export async function cerrarSesion() { const c = await cookies(); const t = c.get('nexo')?.value; if (t) db().prepare('DELETE FROM sesiones WHERE huella=?').run(huella(t)); c.delete('nexo'); }
 export const cerrarSesionesDe = (id: string) => db().prepare('DELETE FROM sesiones WHERE usuarioId=?').run(id);
-const COLUMNAS = 'u.id, u.name, u.username, u.email, u.area, u.role, u.active';
+const COLUMNAS = 'u.id, u.name, u.username, u.email, u.area, u.cargo, u.role, u.active';
 const usuario = (f: Record<string, unknown>): Usuario => ({ ...(f as unknown as Usuario), active: !!f.active });
 export async function sesion(): Promise<Usuario | null> {
   const t = (await cookies()).get('nexo')?.value; if (!t) return null;
@@ -81,7 +87,7 @@ export async function exigirSesion(): Promise<Usuario> { const u = await sesion(
 
 export const usuarios = (): Usuario[] => db().prepare(`SELECT ${COLUMNAS} FROM usuarios u ORDER BY u.creado, u.rowid`).all().map(usuario);
 export function guardarUsuario(u: Omit<Usuario, 'active'>, clave: string) {
-  db().prepare('INSERT INTO usuarios (id, name, username, email, area, role, active, clave, creado) VALUES (?,?,?,?,?,?,1,?,?)').run(u.id, u.name, u.username, u.email, u.area, u.role, cifrar(clave), ahora());
+  db().prepare('INSERT INTO usuarios (id, name, username, email, area, cargo, role, active, clave, creado) VALUES (?,?,?,?,?,?,?,1,?,?)').run(u.id, u.name, u.username, u.email, u.area, u.cargo, u.role, cifrar(clave), ahora());
 }
 
 // ---------- Freno a quien prueba contraseñas ----------

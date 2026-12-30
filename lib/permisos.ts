@@ -1,29 +1,55 @@
 // Reglas que el servidor revisa antes de guardar un proyecto. La pantalla ya oculta lo que
 // cada perfil no puede hacer; esto evita que alguien se lo salte.
+import { ponePautas, dirigeProyectos, puedeAprobar } from './roles';
 import type { Usuario } from './servidor';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- compara documentos completos, campo por campo */
 type Doc = any;
 const igual = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const DECISION = ['approval', 'approvedById', 'approvedBy', 'approvedAt', 'approvalComment'];
 const porId = (filas: Doc[] = []) => new Map<string, Doc>(filas.map((f) => [f.id, f]));
 const verificado = (paso: Doc) => !!paso?.checklist?.find((c: Doc) => c.id === 'verification')?.done;
 
-export function motivoRechazo(u: Usuario, antes: { producto: Doc; flujo: Doc } | null, producto: Doc, flujo: Doc): string | null {
-  const dirige = u.role === 'superadmin' || u.role === 'coordinator';
+export function motivoRechazo(u: Usuario, antes: { producto: Doc; flujo: Doc } | null, producto: Doc, flujo: Doc, esGerencia: (id: string) => boolean): string | null {
+  const dirige = dirigeProyectos(u.role);
   if (u.role === 'viewer') return 'Tu perfil es de solo consulta.';
-  if (!antes) return dirige ? null : 'Tu perfil no puede crear proyectos.';
+  const trabajo = [flujo.tasks, flujo.tests, flujo.revisions, producto.workSteps].some((l) => (l ?? []).length);
+  if (producto.briefPending && trabajo) return 'Primero el gerente debe poner las pautas del proyecto.';
+  if (!antes) {
+    if (!dirige) return 'Tu perfil no puede crear proyectos.';
+    if (trabajo) return 'Un proyecto nuevo empieza vacío.';
+    if (ponePautas(u.role)) return producto.managerId === u.id ? null : 'El proyecto debe quedar a nombre de quien pone las pautas.';
+    if (!producto.briefPending || (producto.requirements ?? []).length) return 'Las pautas las pone un gerente o director.';
+    if (producto.coordinatorId !== u.id) return 'El proyecto que creas queda a tu cargo.';
+    return esGerencia(producto.managerId) ? null : 'Elige el gerente o director que pondrá las pautas.';
+  }
   const a = antes.producto; const f = antes.flujo;
 
   // Los registros crecen, nunca se reescriben.
-  for (const [nombre, viejos, nuevos] of [['histórico', f.history, flujo.history], ['registro de emisiones', f.revisions, flujo.revisions], ['registro de cambios', a.requirementChanges, producto.requirementChanges]] as [string, Doc[], Doc[]][]) {
+  for (const [nombre, viejos, nuevos] of [['histórico', f.history, flujo.history], ['registro de cambios', a.requirementChanges, producto.requirementChanges]] as [string, Doc[], Doc[]][]) {
     const mapa = porId(nuevos);
     if ((viejos ?? []).some((v) => !igual(v, mapa.get(v.id)))) return `El ${nombre} no se puede modificar ni borrar.`;
   }
+  // Emisiones: se agregan a nombre propio y por aprobar; después solo se les puede poner la decisión de otra persona.
+  const emitidas = porId(flujo.revisions); const conocidas = porId(f.revisions);
+  for (const v of f.revisions ?? []) {
+    const n = emitidas.get(v.id); if (!n) return 'Las emisiones no se pueden borrar.';
+    if (igual(v, n)) continue;
+    const sinDecision = (e: Doc) => Object.entries(e).filter(([c]) => !DECISION.includes(c));
+    if (v.approval !== 'Por aprobar' || !['Aprobada', 'Devuelta'].includes(n.approval) || !igual(sinDecision(v), sinDecision(n))) return 'Una emisión registrada no se puede modificar.';
+    if (!puedeAprobar(u, a.coordinatorId, v.authorId) || n.approvedById !== u.id || n.approvedBy !== u.name) return v.authorId === u.id ? 'Tú hiciste esta emisión. Debe aprobarla otra persona.' : 'La aprueba el coordinador del proyecto o la gerencia.';
+  }
+  for (const n of flujo.revisions ?? []) if (!conocidas.has(n.id) && (n.approval !== 'Por aprobar' || n.authorId !== u.id || n.author !== u.name)) return 'Una emisión nueva debe quedar a tu nombre y por aprobar.';
+  // Una alerta de revisión solo se levanta con una emisión recién aprobada.
+  const tareasNuevas = porId(flujo.tasks);
+  for (const t of f.tasks ?? []) { const n = tareasNuevas.get(t.id); if (t.reviewStatus && n && !n.reviewStatus && ![...emitidas.values()].some((v) => v.taskId === t.id && v.approval === 'Aprobada' && conocidas.get(v.id)?.approval === 'Por aprobar')) return 'La alerta se levanta al aprobar una nueva emisión.'; }
+  if (!igual(a.managerId, producto.managerId)) return 'No se puede cambiar quién pidió el proyecto.';
   const coordina = a.coordinatorId ? u.id === a.coordinatorId : dirige;
   if (producto.completionApprovedAt && !a.completionApprovedAt && !coordina) return 'Solo el coordinador asignado puede cerrar el proyecto.';
   const pasos = porId(a.workSteps);
   if ((producto.workSteps ?? []).some((p: Doc) => verificado(p) && !verificado(pasos.get(p.id)) && !coordina)) return 'Solo el coordinador del proyecto puede verificar la fabricación.';
-  if (u.role !== 'superadmin' && !igual(a.requirements, producto.requirements)) return 'Solo el superusuario puede cambiar el encargo.';
+  if (!ponePautas(u.role) && ['requirements', 'briefPending', 'objective', 'client', 'failureImpact', 'priorDesign', 'coordinatorId'].some((c) => !igual(a[c], producto[c]))) return 'Las pautas las pone un gerente o director.';
+  if (producto.briefPending && !a.briefPending) return 'Las pautas ya estaban definidas.';
   if (dirige) return null;
 
   // Colaborador: trabaja en lo suyo, no cambia el plan.
@@ -41,8 +67,7 @@ export function motivoRechazo(u: Usuario, antes: { producto: Doc; flujo: Doc } |
   if (tareas.size !== (f.tasks ?? []).length || (f.tasks ?? []).some((t: Doc) => !tareas.has(t.id))) return 'Tu perfil no puede agregar ni quitar tareas.';
   if (pruebas.size !== (f.tests ?? []).length || (f.tests ?? []).some((t: Doc) => !pruebas.has(t.id))) return 'Tu perfil no puede agregar ni quitar pruebas.';
   if ((f.tests ?? []).some((t: Doc) => { const n = pruebas.get(t.id); return n.status !== t.status && (n.status === 'Aprobada' || n.status === 'Fallida') && t.ownerId !== u.id; })) return 'Solo el responsable o un coordinador puede registrar esta prueba.';
-  const emisiones = porId(f.revisions);
-  if ((flujo.revisions ?? []).some((r: Doc) => !emisiones.has(r.id) && tareas.get(r.taskId)?.owner !== u.name)) return 'Solo el responsable o un coordinador puede emitir este resultado.';
+  if ((flujo.revisions ?? []).some((r: Doc) => !conocidas.has(r.id) && tareas.get(r.taskId)?.owner !== u.name)) return 'Solo el responsable o un coordinador puede emitir este resultado.';
   return null;
 }
 

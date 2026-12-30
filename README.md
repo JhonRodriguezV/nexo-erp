@@ -15,13 +15,28 @@ Cuando diga `Ready`, abre **http://localhost:3000**. Perfiles de prueba, todos c
 | Usuario | Perfil |
 |---|---|
 | `admin` | Superusuario |
+| `gerente` | Gerente / Director |
 | `laura` | Coordinador |
 | `diego` | Colaborador |
 | `ana` | Solo consulta |
 
+- Actualizarlo: descarga la versión nueva en la misma carpeta y repite `docker compose up --build`. Los datos se conservan.
 - Detenerlo: `docker compose down`. Los datos se conservan.
 - Empezar de cero: `docker compose down -v`. **Borra todos los datos.**
 - Si el puerto 3000 está ocupado, cambia `127.0.0.1:3000:3000` por `127.0.0.1:3001:3000` en `docker-compose.yml` y abre http://localhost:3001.
+
+## Quién hace qué
+
+| | Superusuario | Gerente / Director | Coordinador | Colaborador | Consulta |
+|---|---|---|---|---|---|
+| Crear cuentas | Todas | Coordinador, colaborador y consulta | Colaborador | | |
+| Desactivar cuentas y dar contraseñas nuevas | Sí | De su equipo | | | |
+| Crear proyectos | Sí | Sí | Sí, sin pautas | | |
+| Poner y cambiar las pautas | Sí | Sí | | | |
+| Repartir investigaciones, fabricaciones y pruebas | Sí | Sí | Sí | | |
+| Aprobar resultados de investigación (nunca los propios) | Sí | Sí | En sus proyectos | | |
+| Verificar piezas y cerrar el proyecto | | | El asignado | | |
+| Eliminar proyectos | Sí | | | | |
 
 ## Antes de usarlo de verdad
 
