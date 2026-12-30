@@ -1,0 +1,20 @@
+# Arranca NEXO con:  docker compose up --build
+# Después abre:      http://localhost:3000
+services:
+  nexo:
+    build: .
+    image: nexo-erp
+    container_name: nexo-erp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000" # solo se abre desde este computador
+    environment:
+      # Perfiles de prueba: admin, laura, diego y ana. Se crean solo la primera vez.
+      # Para uso real, cambia NEXO_DEMO a "no" antes del primer arranque: NEXO pedirá crear la cuenta principal.
+      NEXO_DEMO: "si"
+      NEXO_CLAVE_DEMO: "Nexo2026!"
+    volumes:
+      - nexo-datos:/datos # proyectos, usuarios y archivos; sobreviven a reinicios y actualizaciones
+
+volumes:
+  nexo-datos:
