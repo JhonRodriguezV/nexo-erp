@@ -34,3 +34,4 @@
 
 /* Perfil Gerente / Director. */
 .role-manager{background:#e2f1f0;color:#0f5f5a}.role-border-manager{border-top-color:#0f766e}.permission-grid{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}.role-badge{white-space:nowrap}
+@media(max-width:1500px){.user-row{min-width:900px;grid-template-columns:minmax(190px,1.5fr) .7fr .8fr 1fr .6fr 160px;gap:12px}}

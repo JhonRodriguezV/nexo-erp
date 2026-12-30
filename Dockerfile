@@ -12,6 +12,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 NEX
 COPY --from=construir --chown=node:node /app/.next/standalone ./
 COPY --from=construir --chown=node:node /app/.next/static ./.next/static
 COPY --from=construir --chown=node:node /app/public ./public
+COPY restaurar.mjs ./
 RUN mkdir -p /datos && chown node:node /datos
 USER node
 VOLUME /datos

@@ -62,6 +62,17 @@ docker compose cp nexo:/datos ./respaldo-nexo
 docker compose start
 ```
 
+Después mueve `respaldo-nexo` a otro disco y ponle la fecha: si la carpeta ya existe, la copia siguiente queda dentro de ella.
+
+Para volver a una copia (reemplaza lo que haya ahora):
+
+```bash
+docker compose stop
+docker compose cp ./respaldo-nexo nexo:/datos/copia
+docker compose run --rm -u root nexo node restaurar.mjs
+docker compose start
+```
+
 Ahí van proyectos, usuarios, archivos y cada versión guardada de cada proyecto, con quién la guardó y cuándo.
 
 ## Para quien programa

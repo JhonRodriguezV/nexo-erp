@@ -1,7 +1,7 @@
 import { abrirSesion, anotarFallo, cerrarSesion, coincide, cuerpo, db, ES_DEMO, Falla, guardarUsuario, hayUsuarios, olvidarFallos, revisarIntentos, ruta, sesion, texto, transaccion, validarClave } from '@/lib/servidor';
 
 export const dynamic = 'force-dynamic';
-export const GET = ruta(async () => { db(); return { usuario: await sesion(), instalar: !hayUsuarios(), demo: ES_DEMO }; });
+export const GET = ruta(async () => { const base = db(); return { usuario: await sesion(), instalar: !hayUsuarios(), demo: ES_DEMO && !!base.prepare("SELECT 1 FROM usuarios WHERE id='u-laura'").get() }; });
 export const POST = ruta(async (req) => {
   const d = await cuerpo(req, 5000); const username = texto(d, 'usuario', 'el usuario', 40).toLocaleLowerCase('es'); const clave = String(d.clave ?? '');
   if (d.instalar) {
