@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Genera una carpeta autónoma: es lo que corre dentro de Docker.
   output: 'standalone',
   poweredByHeader: false,
+  serverExternalPackages: ['pdfkit'],
+  outputFileTracingIncludes: { '/api/auditoria/[id]': ['./recursos/**'] },
   async headers() {
     return [{
       source: '/:path*',

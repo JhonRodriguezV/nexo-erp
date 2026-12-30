@@ -38,6 +38,16 @@ Cuando diga `Ready`, abre **http://localhost:3000**. Perfiles de prueba, todos c
 | Verificar piezas y cerrar el proyecto | | | El asignado | | |
 | Eliminar proyectos | Sí | | | | |
 
+## Cuando venga un auditor
+
+Abre **Auditoría ISO** en el menú y elige el proyecto arriba. La pantalla muestra, numeral por numeral (8.3.2 a 8.3.6), qué evidencia hay y qué falta.
+
+- **Descargar todo (ZIP)**: el informe PDF, los archivos de cada investigación y de cada prueba, y los registros en CSV (se abren en Excel).
+- **Solo el informe (PDF)**: el mismo informe, sin los archivos.
+- Si el auditor quiere mirar en pantalla, créale una cuenta de perfil **Consulta**: ve y descarga, pero no cambia nada.
+
+Para cerrar un proyecto hace falta al menos una prueba de tipo **Validación** (probarlo como lo usará el cliente) aprobada. NEXO reúne la evidencia; la conformidad la decide el auditor sobre todo el sistema de gestión.
+
 ## Antes de usarlo de verdad
 
 1. En `docker-compose.yml` cambia `NEXO_DEMO` a `"no"` y borra `NEXO_CLAVE_DEMO` **antes del primer arranque**. Si ya lo arrancaste con perfiles de prueba, ejecuta primero `docker compose down -v`.
@@ -52,8 +62,8 @@ docker compose cp nexo:/datos ./respaldo-nexo
 docker compose start
 ```
 
-Ahí van proyectos, usuarios, archivos ZIP y cada versión guardada de cada proyecto, con quién la guardó y cuándo.
+Ahí van proyectos, usuarios, archivos y cada versión guardada de cada proyecto, con quién la guardó y cuándo.
 
 ## Para quien programa
 
-Next.js y SQLite, sin servicios externos. `app/operaciones` son las pantallas, `lib/useProyectos.ts` guarda y sincroniza, `lib/permisos.ts` revisa en el servidor qué puede cambiar cada perfil. Desarrollo local: `npm install && npm run dev`.
+Next.js y SQLite, sin servicios externos. `app/operaciones` son las pantallas, `lib/useProyectos.ts` guarda y sincroniza, `lib/permisos.ts` revisa en el servidor qué puede cambiar cada perfil, `lib/auditoria.ts` decide qué evidencia falta y `lib/informe.ts` dibuja el PDF. Desarrollo local: `npm install && npm run dev`.

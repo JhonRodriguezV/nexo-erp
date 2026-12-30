@@ -40,6 +40,11 @@ export function motivoRechazo(u: Usuario, antes: { producto: Doc; flujo: Doc } |
     if (!puedeAprobar(u, a.coordinatorId, v.authorId) || n.approvedById !== u.id || n.approvedBy !== u.name) return v.authorId === u.id ? 'Tú hiciste esta emisión. Debe aprobarla otra persona.' : 'La aprueba el coordinador del proyecto o la gerencia.';
   }
   for (const n of flujo.revisions ?? []) if (!conocidas.has(n.id) && (n.approval !== 'Por aprobar' || n.authorId !== u.id || n.author !== u.name)) return 'Una emisión nueva debe quedar a tu nombre y por aprobar.';
+  // Los resultados de cada prueba se agregan a nombre propio y no se reescriben.
+  const pruebasNuevas = porId(flujo.tests);
+  for (const t of f.tests ?? []) { const r = porId(pruebasNuevas.get(t.id)?.results); if ((t.results ?? []).some((v: Doc) => !igual(v, r.get(v.id)))) return 'Los resultados de una prueba no se pueden modificar ni borrar.'; }
+  const pruebasViejas = porId(f.tests);
+  for (const t of flujo.tests ?? []) { const v = pruebasViejas.get(t.id); const r = porId(v?.results); if ((t.results ?? []).some((n: Doc) => !r.has(n.id) && (n.byId !== u.id || n.by !== u.name))) return 'Un resultado nuevo debe quedar a tu nombre.'; }
   // Una alerta de revisión solo se levanta con una emisión recién aprobada.
   const tareasNuevas = porId(flujo.tasks);
   for (const t of f.tasks ?? []) { const n = tareasNuevas.get(t.id); if (t.reviewStatus && n && !n.reviewStatus && ![...emitidas.values()].some((v) => v.taskId === t.id && v.approval === 'Aprobada' && conocidas.get(v.id)?.approval === 'Por aprobar')) return 'La alerta se levanta al aprobar una nueva emisión.'; }
@@ -48,7 +53,7 @@ export function motivoRechazo(u: Usuario, antes: { producto: Doc; flujo: Doc } |
   if (producto.completionApprovedAt && !a.completionApprovedAt && !coordina) return 'Solo el coordinador asignado puede cerrar el proyecto.';
   const pasos = porId(a.workSteps);
   if ((producto.workSteps ?? []).some((p: Doc) => verificado(p) && !verificado(pasos.get(p.id)) && !coordina)) return 'Solo el coordinador del proyecto puede verificar la fabricación.';
-  if (!ponePautas(u.role) && ['requirements', 'briefPending', 'objective', 'client', 'failureImpact', 'priorDesign', 'coordinatorId'].some((c) => !igual(a[c], producto[c]))) return 'Las pautas las pone un gerente o director.';
+  if (!ponePautas(u.role) && ['requirements', 'briefPending', 'objective', 'client', 'failureImpact', 'priorDesign', 'coordinatorId', 'resources', 'clientInvolved'].some((c) => !igual(a[c], producto[c]))) return 'Las pautas las pone un gerente o director.';
   if (producto.briefPending && !a.briefPending) return 'Las pautas ya estaban definidas.';
   if (dirige) return null;
 

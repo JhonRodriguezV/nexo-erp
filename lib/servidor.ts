@@ -38,6 +38,7 @@ export function db(): DatabaseSync {
   `);
   // Bases creadas antes de existir el cargo.
   if (!base.prepare('PRAGMA table_info(usuarios)').all().some((c) => c.name === 'cargo')) base.exec("ALTER TABLE usuarios ADD COLUMN cargo TEXT NOT NULL DEFAULT ''");
+  if (!base.prepare('PRAGMA table_info(archivos)').all().some((c) => c.name === 'sha256')) base.exec("ALTER TABLE archivos ADD COLUMN sha256 TEXT NOT NULL DEFAULT ''");
   global_.nexoDb = base;
   if (ES_DEMO && CLAVE_DEMO) {
     const vacia = !hayUsuarios();
