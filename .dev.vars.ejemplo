@@ -1,0 +1,3 @@
+# Copia este archivo como .dev.vars para trabajar en tu computador.
+# Es el código que pide NEXO la primera vez, para crear la cuenta del gerente.
+CODIGO_INSTALACION=cambia-este-codigo
